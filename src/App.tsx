@@ -9,8 +9,8 @@ import Controls from "./components/Controls";
 import ThemeToggle from "./components/ThemeToggle";
 
 export default function App() {
-  // Library is the central state; useReducer keeps all its mutations in one place.
-  // The 3rd arg lazily initializes from localStorage on first render.
+  // useReducer centralizes all library mutations; the 3rd arg lazily loads the
+  // saved library from localStorage on first render.
   const [library, dispatch] = useReducer(libraryReducer, [], loadLibrary);
 
   const [theme, setTheme] = useState<Theme>(loadTheme);
@@ -18,18 +18,29 @@ export default function App() {
   const [sortKey, setSortKey] = useState<SortKey>("addedAt");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
 
-  // Persist the library whenever it changes.
+  // Changing this key remounts <SearchBar>, which resets its internal search state.
+  const [searchKey, setSearchKey] = useState(0);
+
   useEffect(() => {
     saveLibrary(library);
   }, [library]);
 
-  // Apply the theme class to <html> and persist it whenever it changes.
+  // Dark/light mode change + persistence 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
     saveTheme(theme);
   }, [theme]);
 
-  // Filter + sort derived from state. useMemo avoids re-sorting on unrelated renders.
+  //Home view reset, goes back to default state on event
+  function goHome() {
+    setFilter("all");
+    setSortKey("addedAt");
+    setSortDir("desc");
+    setSearchKey((k) => k + 1);
+    window.scrollTo(0, 0);
+  }
+
+  // useMemo avoids re-sorting on renders where the inputs didn't change.
   const visibleBooks = useMemo(() => {
     const filtered =
       filter === "all" ? library : library.filter((b) => b.status === filter);
@@ -44,10 +55,15 @@ export default function App() {
   }, [library, filter, sortKey, sortDir]);
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+    <div className="min-h-screen bg-gray-50 font-mono text-gray-900 dark:bg-gray-900 dark:text-gray-100">
       <div className="mx-auto max-w-5xl px-4 py-6">
         <header className="mb-6 flex items-center justify-between">
-          <h1 className="text-2xl font-bold">Reading Tracker</h1>
+          <button
+            onClick={goHome}
+            className="cursor-pointer border-0 bg-transparent p-0 text-2xl font-bold"
+          >
+            Reading Tracker
+          </button>
           <ThemeToggle
             theme={theme}
             onToggle={() => setTheme(theme === "dark" ? "light" : "dark")}
@@ -55,6 +71,7 @@ export default function App() {
         </header>
 
         <SearchBar
+          key={searchKey}
           library={library}
           onAdd={(book) => dispatch({ type: "add", book })}
         />
@@ -71,9 +88,9 @@ export default function App() {
         />
 
         {visibleBooks.length === 0 ? (
-          <p className="mt-8 text-center text-gray-500 dark:text-gray-400">
+          <p className="mt-8 text-center text-gray-600 dark:text-gray-400">
             {library.length === 0
-              ? "Your library is empty — search for a book above to get started."
+              ? "Your library is empty, lets get those pages up."
               : "No books match this filter."}
           </p>
         ) : (
@@ -83,11 +100,8 @@ export default function App() {
                 key={book.id}
                 book={book}
                 onDelete={() => dispatch({ type: "delete", id: book.id })}
-                onAdvance={() => dispatch({ type: "advance", id: book.id })}
-                onRegress={() => dispatch({ type: "regress", id: book.id })}
-                onRate={(rating) =>
-                  dispatch({ type: "rate", id: book.id, rating })
-                }
+                onSetStatus={(status) => dispatch({ type: "setStatus", id: book.id, status })}
+                onRate={(rating) => dispatch({ type: "rate", id: book.id, rating })}
               />
             ))}
           </ul>

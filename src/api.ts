@@ -1,6 +1,6 @@
 import type { SearchResult } from "./types";
 
-// Shape of the fields we read from an Open Library search result document.
+// The subset of fields we read from an Open Library search result document.
 interface OpenLibraryDoc {
   key: string;
   title: string;
@@ -13,8 +13,7 @@ interface OpenLibraryResponse {
   docs: OpenLibraryDoc[];
 }
 
-// Search the Open Library API and map the raw docs into our SearchResult shape.
-// Throws on network failure or a non-OK HTTP response so the caller can show an error.
+// Throws on network failure or non-OK response so the caller can show an error.
 export async function searchBooks(query: string): Promise<SearchResult[]> {
   const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(
     query
@@ -35,7 +34,6 @@ export async function searchBooks(query: string): Promise<SearchResult[]> {
   }));
 }
 
-// Build the cover thumbnail URL from an Open Library cover id.
 export function coverUrl(coverId: number): string {
   return `https://covers.openlibrary.org/b/id/${coverId}-M.jpg`;
 }

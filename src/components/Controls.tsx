@@ -16,7 +16,6 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "finished", label: "Finished" },
 ];
 
-// Filter buttons + sort controls. Pure presentational: parent owns the state.
 export default function Controls({
   filter,
   sortKey,
@@ -26,40 +25,33 @@ export default function Controls({
   onSortDirChange,
 }: Props) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="flex flex-wrap gap-1">
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      <div className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <button
             key={f.value}
             onClick={() => onFilterChange(f.value)}
-            className={`rounded px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 ${
-              filter === f.value
-                ? "bg-blue-600 text-white"
-                : "bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600"
-            }`}
+            className={filter === f.value ? "font-bold underline" : ""}
           >
             {f.label}
           </button>
         ))}
       </div>
 
-      <div className="ml-auto flex items-center gap-2 text-sm">
-        <label className="flex items-center gap-1">
-          Sort:
+      <div className="ml-auto flex items-center gap-2">
+        <label>
+          Sort:{" "}
           <select
             value={sortKey}
             onChange={(e) => onSortKeyChange(e.target.value as SortKey)}
-            className="rounded border border-gray-300 px-2 py-1 dark:border-gray-600 dark:bg-gray-800"
+            className="border border-gray-400 dark:border-gray-600 dark:bg-gray-800"
           >
             <option value="addedAt">Date added</option>
             <option value="title">Title</option>
             <option value="author">Author</option>
           </select>
         </label>
-        <button
-          onClick={() => onSortDirChange(sortDir === "asc" ? "desc" : "asc")}
-          className="rounded border border-gray-300 px-2 py-1 hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700"
-        >
+        <button onClick={() => onSortDirChange(sortDir === "asc" ? "desc" : "asc")}>
           {sortDir === "asc" ? "Ascending" : "Descending"}
         </button>
       </div>

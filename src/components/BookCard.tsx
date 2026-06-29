@@ -4,8 +4,7 @@ import { coverUrl } from "../api";
 interface Props {
   book: Book;
   onDelete: () => void;
-  onAdvance: () => void;
-  onRegress: () => void;
+  onSetStatus: (status: Status) => void;
   onRate: (rating: number) => void;
 }
 
@@ -15,17 +14,19 @@ const STATUS_LABEL: Record<Status, string> = {
   finished: "Finished",
 };
 
-// One library entry: cover, metadata, status pipeline controls, delete, and
-// (when finished) a star rating.
-export default function BookCard({
-  book,
-  onDelete,
-  onAdvance,
-  onRegress,
-  onRate,
-}: Props) {
+// Colors: to-read = blue, reading = orange, finished = green.
+// Filled style is used for the book's current status.
+const STATUS_FILLED: Record<Status, string> = {
+  "to-read": "border-blue-700 bg-blue-700 text-white",
+  reading: "border-orange-600 bg-orange-600 text-white",
+  finished: "border-green-700 bg-green-700 text-white",
+};
+
+const STATUSES: Status[] = ["to-read", "reading", "finished"];
+
+export default function BookCard({ book, onDelete, onSetStatus, onRate }: Props) {
   return (
-    <li className="flex flex-col rounded border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+    <li className="flex flex-col border border-gray-300 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
       <div className="flex gap-3">
         {book.coverId ? (
           <img
@@ -34,19 +35,16 @@ export default function BookCard({
             className="h-24 w-16 flex-shrink-0 object-cover"
           />
         ) : (
-          <div className="flex h-24 w-16 flex-shrink-0 items-center justify-center bg-gray-200 text-center text-xs text-gray-500 dark:bg-gray-700">
+          <div className="flex h-24 w-16 flex-shrink-0 items-center justify-center bg-gray-200 text-center text-xs text-gray-600 dark:bg-gray-700 dark:text-gray-400">
             No cover
           </div>
         )}
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold leading-tight">{book.title}</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-gray-600 dark:text-gray-400">
             {book.author}
             {book.year ? ` · ${book.year}` : ""}
           </p>
-          <span className="mt-1 inline-block rounded bg-gray-100 px-2 py-0.5 text-xs dark:bg-gray-700">
-            {STATUS_LABEL[book.status]}
-          </span>
         </div>
       </div>
 
@@ -56,24 +54,22 @@ export default function BookCard({
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          onClick={onRegress}
-          disabled={book.status === "to-read"}
-          className="rounded border border-gray-300 px-2 py-1 text-sm hover:bg-gray-100 disabled:opacity-40 dark:border-gray-600 dark:hover:bg-gray-700"
-        >
-          Back
-        </button>
-        <button
-          onClick={onAdvance}
-          disabled={book.status === "finished"}
-          className="rounded bg-blue-600 px-2 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-40"
-        >
-          Next
-        </button>
+      {/* Click a status to set the book to it; the current status is filled in its color. */}
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        {STATUSES.map((s) => (
+          <button
+            key={s}
+            onClick={() => onSetStatus(s)}
+            className={`border px-2 py-1 ${
+              book.status === s ? STATUS_FILLED[s] : "border-gray-400 dark:border-gray-600"
+            }`}
+          >
+            {STATUS_LABEL[s]}
+          </button>
+        ))}
         <button
           onClick={onDelete}
-          className="ml-auto rounded border border-red-300 px-2 py-1 text-sm text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-950"
+          className="ml-auto border border-gray-400 px-2 py-1 dark:border-gray-600"
         >
           Delete
         </button>
@@ -82,7 +78,7 @@ export default function BookCard({
   );
 }
 
-// 1-5 clickable stars. Local helper component; only rendered for finished books.
+// 1-5 clickable stars; only rendered for finished books.
 function StarRating({
   value,
   onRate,
@@ -97,9 +93,7 @@ function StarRating({
           key={n}
           onClick={() => onRate(n)}
           aria-label={`${n} star${n > 1 ? "s" : ""}`}
-          className={`text-xl leading-none hover:text-yellow-400 ${
-            n <= value ? "text-yellow-500" : "text-gray-300 dark:text-gray-600"
-          }`}
+          className={n <= value ? "text-black dark:text-white" : "text-gray-400"}
         >
           ★
         </button>
